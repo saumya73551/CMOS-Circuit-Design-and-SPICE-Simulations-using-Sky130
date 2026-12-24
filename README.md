@@ -695,6 +695,167 @@ The slide uses T = 1 ns (1 GHz), and the yellow buffers in the capture clock pat
 
 ---
 
+---
+
+# Day 4 Noise Margin of the CMOS Inverter
+
+## 4.1 The Big Picture
+
+Day 3 asked **when** the inverter flips (Vm) and **how fast** (delay). Day 4 asks a third robustness question:
+
+> **"How much electrical noise can a logic signal pick up before the inverter misreads it?"**
+
+That safety buffer is the **noise margin**. Real wires pick up noise from neighbouring wires (crosstalk), from the supply and ground lines, and from coupling. A good inverter must still read a "1" as 1 and a "0" as 0 despite it.
+
+> **Analogy:** Two people talk in a room with background chatter. As long as the chatter is quieter than the gap between a clear "yes" and a clear "no", you never confuse the two. The noise margin is the size of that gap.
+
+---
+
+## 4.2 Ideal vs Real Inverter
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="day4/theory_Noise_margin/Screenshot%202026-12-21%20182859.png" width="440" alt="Ideal vs finite slope inverter"><br><sub>(a) Ideal (infinite slope) vs finite slope</sub></td>
+    <td align="center"><img src="day4/theory_Noise_margin/Screenshot%202026-12-21%20182917.png" width="440" alt="Actual inverter characteristic with slope = -1 points"><br><sub>(b) Actual characteristic, slope = −1 points</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 14: (a) ideal vs real inverter, (b) the two points where the slope is −1</em></p>
+
+| | Ideal inverter | Real inverter |
+|---|---|---|
+| Transition at Vdd/2 | A perfect vertical step (infinite slope) | A smooth curve with a **finite slope** |
+| Output levels | Exactly Vdd and 0 | Slightly short of the rails: **VOH** and **VOL** |
+| Noise margin | Vdd/2 on each side | Smaller, because of the sloped transition |
+
+**VOL** is the *output low voltage*: any output between 0 and VOL is treated as logic 0.
+
+---
+
+## 4.3 The Four Key Voltages: VIL, VIH, VOH, VOL
+
+The real VTC is a curve, so we need a rule for where "logic 0" ends and "logic 1" begins. The rule is the **unity-gain points**, where the slope of the VTC is **−1** (Figure 14b).
+
+**Why slope = −1?** The slope is the gain, `ΔVout / ΔVin`.
+
+- **|Gain| < 1:** noise at the input comes out **smaller**. The signal is safe.
+- **|Gain| > 1:** noise at the input comes out **bigger**. The signal is unreliable.
+
+The two points where |gain| = 1 therefore mark the edges of the reliable regions.
+
+| Symbol | Name | How to read it on the VTC |
+|---|---|---|
+| **VIL** | Highest input still read as logic 0 | Input at the **first** slope = −1 point |
+| **VIH** | Lowest input still read as logic 1 | Input at the **second** slope = −1 point |
+| **VOH** | Output high voltage | Output value at **Vin = VIL** |
+| **VOL** | Output low voltage | Output value at **Vin = VIH** |
+
+All four are voltages, so they stack on one scale: **VOL < VIL < VIH < VOH**, with Vm sitting between VIL and VIH.
+
+---
+
+## 4.4 Noise Margins NMH and NML
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="day4/theory_Noise_margin/Screenshot%202026-12-21%20182943.png" width="440" alt="Noise margin definitions"><br><sub>(a) NMH, NML and the undefined region</sub></td>
+    <td align="center"><img src="day4/theory_Noise_margin/Screenshot%202026-12-21%20182950.png" width="440" alt="Noise margin summary"><br><sub>(b) Noise bumps at different levels</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 15: (a) the voltage levels and noise margins, (b) what a noise bump does at each level</em></p>
+
+```text
+NMH = VOH − VIH      (noise margin for a HIGH signal)
+NML = VIL − VOL      (noise margin for a LOW signal)
+```
+
+| Region (Figure 15a) | Meaning |
+|---|---|
+| **VOH down to VIH** (NMH) | Valid logic **1**, and NMH is the buffer above VIH |
+| **VIH down to VIL** | **Undefined region.** Any signal here gives an indefinite logic level |
+| **VIL down to VOL** (NML) | Valid logic **0**, and NML is the buffer below VIL |
+
+**What a noise bump does (Figure 15b):**
+
+| Bump height lies between | Result |
+|---|---|
+| VOL and VIL | Still read as logic **0** |
+| VIL and VIH | Output logic **undefined** |
+| VIH and VOH | Still read as logic **1** |
+
+So a signal is a safe 0 or 1 only if it stays inside the **NML** or **NMH** range.
+
+> **Analogy:** A car driving in a lane. NML and NMH are the gaps between the car and the lane markings. A bump in the road (noise) smaller than the gap keeps you in the lane. A bigger bump pushes you into the undefined area between lanes.
+
+---
+
+## 4.5 Digital Design vs Analog Design
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="day4/theory_Noise_margin/Screenshot%202026-12-21%20182718.png" width="440" alt="Digital design region of the VTC"><br><sub>(a) Digital design</sub></td>
+    <td align="center"><img src="day4/theory_Noise_margin/Screenshot%202026-12-21%20182729.png" width="440" alt="Analog design region of the VTC"><br><sub>(b) Analog design</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 16: (a) digital circuits use the flat ends of the VTC, (b) analog circuits use the steep middle</em></p>
+
+| | Digital design | Analog design |
+|---|---|---|
+| Where it operates | The **flat ends**: output parked near Vdd (logic 1) or near 0 (logic 0) | The **steep middle** of the VTC |
+| Why | Flat ends give stable levels and big noise margins | The steep part has **high gain**, which is what an amplifier needs |
+| Transition | Crossed quickly, only while switching | Biased there on purpose |
+
+---
+
+## 4.6 Effect of Wp/Wn on the Noise Margins
+
+<p align="center">
+  <img src="day4/theory_Noise_margin/Screenshot%202026-12-21%20182647.png" width="600" alt="Figure 17: NMH, NML and Vm versus Wp/Lp">
+  <br><em>Figure 17: NMH, NML and Vm as Wp/Lp grows (course data)</em>
+</p>
+
+| Wp/Lp | NMH | NML | Vm |
+|---|---|---|---|
+| 1 × Wn/Ln | 0.30 V | 0.30 V | 0.99 V |
+| **2 × Wn/Ln** | **0.35 V** | **0.30 V** | **1.2 V** |
+| 3 × Wn/Ln | 0.40 V | 0.30 V | 1.25 V |
+| 4 × Wn/Ln | 0.42 V | 0.27 V | 1.35 V |
+| 5 × Wn/Ln | 0.42 V | 0.27 V | 1.4 V |
+
+- As the PMOS gets wider, **Vm climbs** (0.99 V to 1.4 V), as Day 3 predicted.
+- **NMH rises** from 0.30 V to 0.42 V, while **NML dips slightly** from 0.30 V to 0.27 V. So the two margins trade against each other.
+- At **2 ×**, the size that gave balanced delays on Day 3, both margins are at least 0.30 V.
+
+> **Note:** These numbers come from a 0.25 µm technology at Vdd = 2.5 V, and the course reads the levels from its own plots. Compare the **trend**, not the absolute values, with the SKY130 lab.
+
+---
+
+## 4.7 Why This Matters (Design Impact)
+
+| Behaviour | Impact |
+|---|---|
+| Large NMH and NML | The circuit tolerates crosstalk and supply bounce |
+| Sharp VTC (high gain in the middle) | Narrow undefined region, so cleaner logic levels |
+| Wider PMOS | Shifts Vm and trades NMH against NML |
+| Lower supply voltage | Every margin shrinks, so low-voltage design is harder |
+| Digital stays at the flat ends | Logic levels stay stable, noise does not accumulate |
+
+---
+
+## 4.8 Day 4 Theory Summary
+
+1. A real inverter has a finite-slope VTC, so logic levels need a clear rule.
+2. **VIL** and **VIH** are the points where the VTC slope is **−1**. **VOH** and **VOL** are the outputs at those points.
+3. `NMH = VOH − VIH` and `NML = VIL − VOL`. Between VIL and VIH lies the **undefined region**.
+4. Noise that keeps a signal inside NMH or NML cannot flip the logic value.
+5. Digital design uses the **flat ends** of the VTC. Analog design uses the **steep middle**.
+6. Widening the PMOS moves Vm up and trades NMH against NML.
+
+### 👉 Now see it in action
+
+**[Day 4 Lab: noise margin of an SKY130 inverter](day4/README.md)**
+
+---
+
 *Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning. SKY130 PDK © The SkyWater PDK Authors, Apache 2.0.*
 
 *Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning. SKY130 PDK © The SkyWater PDK Authors, Apache 2.0.*

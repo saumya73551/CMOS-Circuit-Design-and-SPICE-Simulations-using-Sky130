@@ -35,10 +35,13 @@ We first understand the physics (threshold, linear, pinch-off, saturation), then
 
 ## 1.2 How SPICE Simulation Works
 
-<p align="center">
-  <img src="day1/theoryday1_drain_voltage/collage1_spice_threshold.png" width="900" alt="Figure 1: SPICE setup and threshold voltage">
-  <br><em>Figure 1: (a) SPICE setup, (b) threshold voltage and strong inversion</em>
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="day1/theoryday1_drain_voltage/region.png" width="440" alt="SPICE setup"><br><sub>(a) SPICE setup</sub></td>
+    <td align="center"><img src="day1/theoryday1_drain_voltage/Screenshot%202026-12-23%20172015.png" width="440" alt="Threshold voltage"><br><sub>(b) Threshold voltage</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 1: (a) SPICE setup, (b) threshold voltage and strong inversion</em></p>
 
 SPICE needs **two ingredients** (Figure 1a):
 
@@ -78,10 +81,13 @@ The four circled parameters are exactly the ones this day's theory explains:
 
 ## 1.4 Body Effect: Why Vt Is Not a Fixed Number
 
-<p align="center">
-  <img src="day1/theoryday1_drain_voltage/collage2_body_effect.png" width="900" alt="Figure 2: Body effect and threshold voltage equation">
-  <br><em>Figure 2: (a) body effect (Vsb = 0 vs Vsb &gt; 0), (b) threshold voltage equation</em>
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="day1/theoryday1_drain_voltage/Screenshot%202026-12-23%20172250.png" width="440" alt="Body effect"><br><sub>(a) Body effect</sub></td>
+    <td align="center"><img src="day1/theoryday1_drain_voltage/VT%20eqn.png" width="440" alt="Threshold voltage equation"><br><sub>(b) Threshold voltage equation</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 2: (a) body effect (Vsb = 0 vs Vsb &gt; 0), (b) threshold voltage equation</em></p>
 
 When the source is **not** at the same potential as the body (Vsb > 0), the threshold voltage **rises**:
 
@@ -112,10 +118,13 @@ Vt = Vto + γ ( √|−2Φf + Vsb| − √|−2Φf| )
 
 ## 1.5 Linear (Resistive) Operation and the Current Equation
 
-<p align="center">
-  <img src="day1/theoryday1_drain_voltage/collage3_linear_region.png" width="900" alt="Figure 3: Linear region and first order analysis">
-  <br><em>Figure 3: (a) resistive operation, (b) first-order analysis of drain current</em>
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="day1/theoryday1_drain_voltage/vt2.png" width="440" alt="Resistive operation"><br><sub>(a) Resistive operation</sub></td>
+    <td align="center"><img src="day1/theoryday1_drain_voltage/Screenshot%202026-12-23%20172741.png" width="440" alt="First order analysis"><br><sub>(b) First-order analysis</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 3: (a) resistive operation, (b) first-order analysis of drain current</em></p>
 
 Once Vgs > Vt, how much charge is in the channel? Figure 3a uses **Vgs = 1 V, Vds = 0.05 V, Vt = 0.45 V**.
 
@@ -158,10 +167,13 @@ Id = kn · [ (Vgs − Vt)·Vds − Vds²/2 ]              kn  = kn'·(W/L) (gain
 
 ## 1.6 Pinch-Off and Saturation
 
-<p align="center">
-  <img src="day1/theoryday1_drain_voltage/collage4_pinchoff_saturation.png" width="900" alt="Figure 4: Pinch-off and saturation drain current">
-  <br><em>Figure 4: (a) pinch-off condition, (b) saturation drain current</em>
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="day1/theoryday1_drain_voltage/pinchoff.png" width="440" alt="Pinch-off"><br><sub>(a) Pinch-off condition</sub></td>
+    <td align="center"><img src="day1/theoryday1_drain_voltage/draincurrent.png" width="440" alt="Saturation drain current"><br><sub>(b) Saturation drain current</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 4: (a) pinch-off condition, (b) saturation drain current</em></p>
 
 ### Pinch-off (Figure 4a)
 

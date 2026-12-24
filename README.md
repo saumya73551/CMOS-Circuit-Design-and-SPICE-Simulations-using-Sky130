@@ -300,4 +300,196 @@ Other concepts you meet in the lab files:
 
 ---
 
+# Day 2 Short-Channel Effects and Velocity Saturation
+
+## 2.1 The Big Picture
+
+On Day 1 we simulated a **long** transistor (L = 2 µm) and it followed the textbook square law, with nice flat curves. On Day 2 we shrink it to **L = 0.15 µm (150 nm)**, the smallest length in the model bins we saw on Day 1. Three questions drive this day:
+
+1. Does a **short** transistor still follow the same square-law?
+2. How do its **Id–Vds** and **Id–Vgs** graphs change?
+3. Why does this matter for the **CMOS inverter** we build in later days?
+
+---
+
+## 2.2 Why These Curves Matter: the CMOS Inverter as Two Switches
+
+<p align="center">
+  <img src="day2/theoryday2_graph/cmos_1.png" width="760" alt="Figure 5: CMOS inverter and its switch model">
+  <br><em>Figure 5: CMOS inverter (PMOS on top, NMOS at the bottom) and its switch model</em>
+</p>
+
+A CMOS inverter is one PMOS and one NMOS sharing the same input (Vin) and output (Vout), with a load capacitor **CL** at the output (Figure 5).
+
+| Vin | Vout | Which transistor is ON | What happens |
+|---|---|---|---|
+| **Vdd** (high) | 0 | **NMOS** | `IdsN` discharges CL to ground through the NMOS resistance **Rn** |
+| **0** (low) | Vdd | **PMOS** | `IdsP` charges CL from Vdd through the PMOS resistance **Rp** |
+
+Slide notation: `G` = gate, `S` = source, `D` = drain, `Vgs` = gate-source voltage, `Vds` = drain-source voltage, and `P` / `N` mean PMOS / NMOS.
+
+> **Analogy:** Two taps and a bucket. The bucket is the load capacitor CL. One tap fills it (PMOS), the other drains it (NMOS). How fast the output switches depends on **how much current each tap can deliver**.
+
+Roughly, the time to charge or discharge is `t ≈ CL · ΔV / I`. More current means a faster inverter. That is why we study the **drain current of a single transistor** first.
+
+---
+
+## 2.3 Long Channel vs Short Channel
+
+<p align="center">
+  <img src="day2/theoryday2_graph/opern_mode.png" width="480" alt="Figure 6: Operation modes of long and short channel devices">
+  <br><em>Figure 6: operation modes of long-channel and short-channel devices</em>
+</p>
+
+| Long channel (> 250 nm) | Short channel (< 250 nm) |
+|---|---|
+| Cutoff | Cutoff |
+| Resistive (linear) | Resistive (linear) |
+| *(nothing here)* | **Velocity saturation** |
+| Saturation | Saturation |
+
+Short-channel devices get an **extra operating mode: velocity saturation**. Our Day 1 device (L = 2000 nm) is long-channel. Our Day 2 device (L = 150 nm) is short-channel.
+
+---
+
+## 2.4 What Is Velocity Saturation?
+
+Current is **how much charge** is in the channel times **how fast** it moves:
+
+```text
+Current  =  (charge in the channel)  ×  (speed of the electrons)  ×  (width)
+```
+
+- **Charge** is set by the gate: more `Vgs − Vt` means more electrons.
+- **Speed** depends on the electric field along the channel, `E = Vds / L`.
+
+**Long channel:** the same Vds is spread over a long distance, so the field is modest and electron speed grows with the field (`v = µ·E`).
+
+**Short channel:** the same Vds is squeezed into a tiny distance, so the field is huge. For 1 V:
+
+| Channel length | Field for Vds = 1 V |
+|---|---|
+| L = 2 µm | about 0.5 MV/m |
+| L = 0.15 µm | about 6.7 MV/m (more than 13 times larger) |
+
+At such fields the electrons hit a **speed limit**, roughly 10⁷ cm/s in silicon. Pushing harder no longer makes them faster. This is **velocity saturation**.
+
+> **Analogy:** A highway with a speed limit. Pressing the accelerator harder (more field) does not make the cars go faster once they reach the limit. The traffic flow now depends only on **how many cars are on the road** (the charge, set by Vgs).
+
+### What it changes
+
+```text
+Long channel (square law):       Id = (kn'/2) · (W/L) · (Vgs − Vt)²          → quadratic in Vgs
+Velocity saturated (first order): Id ≈ W · Cox · vsat · (Vgs − Vt)            → linear in Vgs
+```
+
+Two surprises hide in the second equation:
+1. `Id` grows **linearly** with Vgs, not quadratically.
+2. `L` has almost **no effect** on the current, so shrinking L does not double the current the way the square law predicts.
+
+The device also saturates **earlier**. The knee sits at a Vds smaller than `Vgs − Vt`, because the speed limit is reached before the channel pinches off.
+
+```text
+ Long channel (square law)           Short channel (velocity saturation)
+ Id ▲                 ·              Id ▲                  ╱
+    │               ·                   │                ╱
+    │            ·                      │              ╱
+    │         ·                         │            ╱
+    │  · · ·                            │ · · ·  ╱
+    └─────────────► Vgs                 └─────────────► Vgs
+      curve bends upward                  straight line after Vt
+```
+
+### Long vs short channel at a glance
+
+| Feature | Long channel (Day 1, L = 2 µm) | Short channel (Day 2, L = 0.15 µm) |
+|---|---|---|
+| `Id` vs `Vgs` | Quadratic, curve spacing grows | About linear, curve spacing roughly equal |
+| Where the Id–Vds curve bends | At `Vds = Vgs − Vt` | Earlier, at a smaller Vds |
+| Dependence on L | `Id ∝ 1/L` | Weak |
+| Flatness after the knee | Very flat | Keeps rising slowly (higher output slope) |
+| Current for the same W/L | Higher | Lower (about half in our data) |
+
+> The slope after the knee is larger because short channels see stronger channel-length modulation (λ from Day 1) and other short-channel effects such as **DIBL**, where the drain voltage lowers the threshold.
+
+---
+
+## 2.5 Reading the Observation Slides
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="day2/theoryday2_graph/obser_1.png" width="440" alt="Observation 1"><br><sub>(a) Observation 1</sub></td>
+    <td align="center"><img src="day2/theoryday2_graph/observ_2.png" width="440" alt="Observation 2"><br><sub>(b) Observation 2</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 7: Id–Vds of a larger device (W = 1.8 µ, L = 1.2 µ) and a smaller device (W = 0.375 µ, L = 0.25 µ)</em></p>
+
+The slide compares two devices (`u` means µm):
+
+| | Device 1 | Device 2 |
+|---|---|---|
+| W / L | 1.8 µm / 1.2 µm | 0.375 µm / 0.25 µm |
+| **W/L ratio** | **1.5** | **1.5** |
+| Peak current (slide) | about **410 µA** | about **210 µA** |
+
+The slide writes "um" for the peak currents, but the plot axis is µA.
+
+**Key insight:** both devices have the **same W/L = 1.5**. The square law depends on W/L, so it would predict similar behaviour. Instead the smaller device delivers **about half the current**. The slide's explanation is that velocity saturation makes the short device saturate early.
+
+**Curve spacing (read from the slide, approximate):**
+
+| Device | Current levels at the right edge (µA) | Gaps between curves | Meaning |
+|---|---|---|---|
+| Larger (L = 1.2 µ) | about 0, 50, 140, 270, 410 | about 50, 90, 130, 140 (**growing**) | Quadratic, square law |
+| Smaller (L = 0.25 µ) | about 3, 47, 100, 155, 205 | about 45 to 55 (**roughly equal**) | Linear, velocity saturation |
+
+---
+
+## 2.6 Two Simulations: Id–Vds and Id–Vgs
+
+| | Id–Vds (output curves) | Id–Vgs (transfer curve) |
+|---|---|---|
+| **Sweep** | Vds, with Vgs stepped | Vgs |
+| **Hold fixed** | Each curve has its own Vgs | Vds (here 1.8 V, in saturation) |
+| **Shows** | Regions, knee, flatness | Threshold, shape of the law, slope |
+| **Netlist change** | `.dc Vdd 0 1.8 0.1 Vin 0 1.8 0.2` | `.dc Vin 0 1.8 0.1` |
+
+The slope of the Id–Vgs curve is the **transconductance**, `gm = ΔId / ΔVgs`, the current gained per extra volt on the gate.
+
+- **Long channel:** the curve bends upward, so `gm` grows as Vgs increases.
+- **Short channel (velocity saturated):** the curve is almost straight, so `gm` stays about constant.
+
+---
+
+## 2.7 Why This Matters (Design Impact)
+
+| Behaviour | Impact |
+|---|---|
+| Id is about linear in Vgs | You cannot predict short-channel current from the Day 1 square law. Simulate it. |
+| Current depends weakly on L | Making L smaller does not double the current, but it still costs leakage and output flatness. |
+| Early saturation | The transistor enters its constant-current region at lower Vds, which affects voltage headroom. |
+| Curves slope after the knee | Short devices make weaker current sources than long ones. |
+| Inverter speed (`t ≈ CL·ΔV/I`) | Drive current decides delay, so these curves feed straight into the inverter work of Days 3 to 5. |
+| `vsat_diff_0` in the Day 1 bin file | That is the model's velocity-saturation parameter. This is where the effect lives in the SKY130 model. |
+
+---
+
+## 2.8 Day 2 Theory Summary
+
+1. A CMOS inverter is a PMOS and an NMOS acting as switches that charge and discharge CL. Drive current sets speed.
+2. Short-channel devices (L below about 250 nm) have a fourth mode: **velocity saturation**.
+3. Electron speed hits a limit, so `Id ≈ W·Cox·vsat·(Vgs − Vt)`, which is **linear** in Vgs.
+4. The device saturates **earlier**, and two devices with the **same W/L** can deliver very different currents.
+5. Id–Vds shows the regions and the knee. Id–Vgs shows the threshold and the slope (`gm`).
+
+### 👉 Now see it in action
+
+**[Day 2 Lab: Id–Vds and Id–Vgs of a short-channel NMOS](day2/README.md)**
+
+---
+
+*Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning. SKY130 PDK © The SkyWater PDK Authors, Apache 2.0.*
+
+---
+
 *Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning. SKY130 PDK © The SkyWater PDK Authors, Apache 2.0.*

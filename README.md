@@ -488,8 +488,213 @@ The slope of the Id–Vgs curve is the **transconductance**, `gm = ΔId / ΔVgs`
 
 ---
 
-*Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning. SKY130 PDK © The SkyWater PDK Authors, Apache 2.0.*
+---
+
+# Day 3 CMOS Inverter Switching Threshold and Delay
+
+## 3.1 The Big Picture
+
+Days 1 and 2 studied one transistor at a time. Day 3 joins a **PMOS and an NMOS into a CMOS inverter** and asks two "robustness" questions:
+
+1. **Static:** at what input voltage does the output flip? (the voltage transfer characteristic, VTC, and the switching threshold **Vm**)
+2. **Dynamic:** how fast does the output follow the input? (**rise delay** and **fall delay**)
+
+One design knob controls both answers: the width ratio **Wp/Wn**.
+
+**Why the PMOS needs to be wider.** Holes move slower than electrons, so a PMOS is a weaker switch than an NMOS of the same size. The clock-buffer slide quotes **Ron(PMOS) ≈ 2.5 × Ron(NMOS)**, for example 100 kΩ vs 40 kΩ in a 0.25 µm technology at 1 V.
+
+> **Analogy:** A tug-of-war. The PMOS pulls the output up to Vdd, and the NMOS pulls it down to ground. If one team is weaker, the knot slides toward the stronger team. You fix that by giving the weaker team more people (more width).
 
 ---
+
+## 3.2 The Voltage Transfer Characteristic (VTC)
+
+<p align="center">
+  <img src="DAY3/theory_evaluting_cmos_roubustness3/behavior_cmos_switching.png" width="600" alt="Figure 8: Inverter VTC with the operating region of each transistor">
+  <br><em>Figure 8: inverter VTC with the operating region of each transistor</em>
+</p>
+
+The VTC plots **Vout against Vin** while Vin slowly sweeps from 0 to Vdd. Figure 8 marks five points, and each transistor changes region along the way:
+
+| Vin | PMOS | NMOS | Vout |
+|---|---|---|---|
+| Low (about 0) | linear (ON) | off | about Vdd |
+| A little higher | linear | saturation | still high, starts to drop |
+| **Middle (near Vm)** | **saturation** | **saturation** | **falls very steeply** |
+| Higher | saturation | linear | low, flattening out |
+| High (about Vdd) | off | linear | about 0 |
+
+**Why the middle is so steep.** Near Vm both transistors act as current sources, so a tiny change in Vin makes a big change in Vout. That large gain is what gives a digital inverter a sharp, clean switching edge.
+
+> **Analogy:** A seesaw balanced exactly in the middle. A tiny push tips it all the way to one side.
+
+---
+
+## 3.3 Switching Threshold Vm
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="DAY3/theory_evaluting_cmos_roubustness3/switchin_calulation_1.png" width="440" alt="Vm derivation"><br><sub>(a) Vm derivation</sub></td>
+    <td align="center"><img src="DAY3/theory_evaluting_cmos_roubustness3/switching_calculation_2.png" width="440" alt="Vm and sizing equation"><br><sub>(b) Vm and the sizing equation</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 9: (a) deriving Vm from the current balance, (b) Vm formula and the Wp/Wn sizing equation</em></p>
+
+**Definition:** **Vm is the input voltage at which Vin = Vout.**
+
+**Derivation in plain steps:**
+
+1. At Vm the input and output voltages are equal. For the NMOS that means `Vgs = Vds` (the box on the slide), so the NMOS is in **saturation**. The same holds for the PMOS.
+2. The output node holds steady, so the current the PMOS pushes in equals the current the NMOS pulls out: **`IdsP = − IdsN`**, or `IdsP + IdsN = 0`.
+3. Insert the short-channel current expressions from Day 2 (written with `Vdsat`) and solve for Vm.
+
+```text
+Vm = R · Vdd / (1 + R)
+
+R = (Kp · Vdsatp) / (Kn · Vdsatn) = [ (Wp/Lp) · Kp' · Vdsatp ] / [ (Wn/Ln) · Kn' · Vdsatn ]
+```
+
+| R | Vm | Meaning |
+|---|---|---|
+| R = 1 | **Vdd/2** | PMOS and NMOS perfectly balanced |
+| R < 1 (PMOS weaker, e.g. Wp = Wn) | below Vdd/2 | NMOS wins, curve shifts **left** |
+| R > 1 (PMOS wider) | above Vdd/2 | PMOS wins, curve shifts **right** |
+
+Figure 9b also gives the **sizing equation**, so you can pick a target Vm and solve for the width ratio (written with the slide's sign convention):
+
+```text
+(Wp/Lp) / (Wn/Ln)  =  Kn' · Vdsatn · ( [Vm − Vt] − Vdsatn/2 )  /  Kp' · Vdsatp · ( [−Vm + Vdd + Vt] + Vdsatp/2 )
+```
+
+> **Analogy:** The knot on the tug-of-war rope sits in the middle only if both teams are equally strong. A wider PMOS is a bigger team, so the knot (Vm) moves toward Vdd.
+
+### Two cases from the course (SPICE deck: 0.25 µm model, Vdd = 2.5 V, Cload = 10 fF)
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="DAY3/theory_evaluting_cmos_roubustness3/Screenshot%202026-12-21%20154054.png" width="440" alt="SPICE deck"><br><sub>(a) SPICE deck</sub></td>
+    <td align="center"><img src="DAY3/theory_evaluting_cmos_roubustness3/cmos_switching%20analysis.png" width="440" alt="Two VTCs with Vm marked"><br><sub>(b) Two VTCs, Vm marked</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 10: (a) SPICE deck of the inverter, (b) VTC for equal widths vs a wider PMOS</em></p>
+
+| | Case A | Case B |
+|---|---|---|
+| Wn / Ln | 0.375 µ / 0.25 µ = 1.5 | 0.375 µ / 0.25 µ = 1.5 |
+| Wp / Lp | 0.375 µ / 0.25 µ = 1.5 (**Wp = Wn**) | 0.9375 µ / 0.25 µ = **3.75** (2.5 × Wn/Ln) |
+| **Vm** | **about 0.98 V** | **about 1.2 V** |
+| Ideal Vdd/2 | 1.25 V | 1.25 V |
+
+Widening the PMOS moves Vm from 0.98 V to 1.2 V, very close to the ideal 1.25 V.
+
+> **Note:** One slide title writes "Wp/Lp = 2.5". The actual ratio for Wp = 0.9375 µ is 3.75, which is **2.5 times** Wn/Ln.
+
+---
+
+## 3.4 Rise Delay and Fall Delay
+
+**Definition:** delay is measured between the **50% points**: the time from Vin crossing Vdd/2 to Vout crossing Vdd/2.
+
+| | When it happens | Who does the work |
+|---|---|---|
+| **Rise delay** | Output goes low to high | PMOS charges CL through Rp |
+| **Fall delay** | Output goes high to low | NMOS discharges CL through Rn |
+
+A simple RC model gives `delay ≈ 0.69 · R · CL`, so with Rp ≈ 2.5 Rn and equal widths the rise is much slower than the fall.
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="DAY3/theory_evaluting_cmos_roubustness3/Rise_delay.png" width="440" alt="Rise delay calculation"><br><sub>(a) Rise delay</sub></td>
+    <td align="center"><img src="DAY3/theory_evaluting_cmos_roubustness3/fall_delay.png" width="440" alt="Fall delay calculation"><br><sub>(b) Fall delay</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 11: measuring the delays from the cursor readouts (Wp = Wn, Vdd = 2.5 V, 50% level = 1.25 V)</em></p>
+
+| | Input crosses 1.25 V | Output crosses 1.25 V | Delay |
+|---|---|---|---|
+| **Rise** (Figure 11a) | 1.01446 ns | 1.16277 ns | 0.14831 ns, about **148 ps** |
+| **Fall** (Figure 11b) | 2.00486 ns | 2.07653 ns | 0.07167 ns, about **71.7 ps** |
+
+With Wp = Wn the rise is about **2 times slower** than the fall. That matches the 2.5 times resistance gap quoted above.
+
+### What happens when the PMOS is widened
+
+<p align="center">
+  <img src="DAY3/theory_evaluting_cmos_roubustness3/all_values_of_rise_and_fall.png" width="600" alt="Figure 12: rise delay, fall delay and Vm for different Wp/Lp">
+  <br><em>Figure 12: rise delay, fall delay and Vm as Wp/Lp grows</em>
+</p>
+
+| Wp/Lp | Rise delay | Fall delay | Rise / Fall | Vm |
+|---|---|---|---|---|
+| 1 × Wn/Ln | 148 ps | 71 ps | 2.08 | 0.99 V |
+| **2 × Wn/Ln** | **80 ps** | **76 ps** | **1.05** | **1.2 V** |
+| 3 × Wn/Ln | 57 ps | 80 ps | 0.71 | 1.25 V |
+| 4 × Wn/Ln | 45 ps | 84 ps | 0.54 | 1.35 V |
+| 5 × Wn/Ln | 37 ps | 88 ps | 0.42 | 1.4 V |
+
+- **Rise delay falls** from 148 ps to 37 ps, about 4 times faster, because a bigger PMOS has a lower resistance.
+- **Fall delay creeps up** from 71 ps to 88 ps. A wider PMOS adds more of its own drain capacitance to the output node and keeps fighting the NMOS for longer.
+- **Vm climbs** from 0.99 V toward 1.4 V, as the Vm formula predicts.
+- **At about 2 ×, rise and fall are nearly equal** (80 vs 76 ps), the "typical characteristics for a clock inverter/buffer" on the slide.
+
+**The trade-off:** a wider PMOS costs area, input capacitance (the previous stage gets slower) and power. You widen it only as far as you need.
+
+---
+
+## 3.5 Why Equal Rise and Fall Matters: a Taste of Clock Trees
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="DAY3/theory_evaluting_cmos_roubustness3/cts.png" width="440" alt="H-tree clock distribution"><br><sub>(a) H-tree clock distribution</sub></td>
+    <td align="center"><img src="DAY3/theory_evaluting_cmos_roubustness3/data_path.png" width="440" alt="Setup analysis"><br><sub>(b) Setup analysis</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 13: (a) clock buffers spread the clock across the chip, (b) buffer delays enter the setup check</em></p>
+
+**Clock buffers (Figure 13a).** The clock reaches every flip-flop through a tree of buffers, and each buffer is two inverters. The slide sizes the clock buffer so the **PMOS resistance is about the same as the NMOS resistance**. Then the high-to-low delay and the low-to-high delay are both D1, and the clock pulse keeps its width as it travels through many stages. With unbalanced inverters the pulse would shrink or stretch at every stage.
+
+**Setup check (Figure 13b).** Data leaves the launch flop, crosses the logic cloud and must reach the capture flop before the next clock edge:
+
+```text
+Data arrival   = Θ + Δ1                         (Θ: logic delay, Δ1: clock delay to the launch flop)
+Data required  = (T + Δ2 + 3x) − S − SU         (T: clock period, Δ2: clock delay to the capture flop,
+                                                  3x: three extra buffers of delay x, S and SU: margins)
+Slack          = Data required − Data arrival   (must be ≥ 0)
+```
+
+The slide uses T = 1 ns (1 GHz), and the yellow buffers in the capture clock path add delay on purpose, which increases the data required time.
+
+**The connection to this lab:** inverter delay becomes buffer delay, buffer delay becomes the clock arrival times Δ1 and Δ2, and those decide the slack. That is why we measure rise and fall delay so carefully.
+
+---
+
+## 3.6 Why This Matters (Design Impact)
+
+| Behaviour | Impact |
+|---|---|
+| High gain near Vm | Sharp switching edge and good noise margins |
+| Vm = R·Vdd/(1+R) | You can **tune** the switching point with Wp/Wn |
+| Rp ≈ 2.5 Rn | PMOS must be about 2 to 2.5 times wider for balanced delays |
+| Rise and fall delay unequal | Clock pulse width distorts, hurting timing |
+| Wider PMOS | Faster rise, but more area, power and input load |
+| Delay ≈ 0.69·R·CL | Delay grows with load, so check the load capacitance |
+
+---
+
+## 3.7 Day 3 Theory Summary
+
+1. A CMOS inverter's **VTC** has five zones, and both transistors are saturated near the steep middle.
+2. **Vm** is where Vin = Vout, and it follows `Vm = R·Vdd/(1+R)`.
+3. A **wider PMOS** raises R and moves Vm up, toward Vdd/2.
+4. **Rise delay** (PMOS) and **fall delay** (NMOS) are measured at the 50% points. With Wp = Wn the rise is about 2 times slower.
+5. At about **2 × Wn/Ln** the delays match, which is what clock buffers need.
+
+### 👉 Now see it in action
+
+**[Day 3 Lab: VTC and transient simulation of an SKY130 inverter](DAY3/README.md)**
+
+---
+
+*Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning. SKY130 PDK © The SkyWater PDK Authors, Apache 2.0.*
 
 *Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning. SKY130 PDK © The SkyWater PDK Authors, Apache 2.0.*

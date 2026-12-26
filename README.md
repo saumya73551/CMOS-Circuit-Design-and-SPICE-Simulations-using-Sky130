@@ -5,23 +5,92 @@
 | | |
 |---|---|
 | **Author** | Saumya |
-| **Simulator** | ngspice (Ubuntu, Oracle VirtualBox) |
+| **Simulator** | ngspice 44 |
+| **Platform** | Ubuntu in Oracle VirtualBox |
 | **PDK** | SkyWater SKY130 (130 nm) |
 | **Workshop** | [kunalg123/sky130CircuitDesignWorkshop](https://github.com/kunalg123/sky130CircuitDesignWorkshop) |
 
-## 📚 Contents
+## Overview
 
-| Day | Topic | Theory | Lab |
-|---|---|---|---|
-| **Day 1** | NMOS theory and Id–Vds characteristics (tt corner) | [Below](#day-1-nmos-theory-and-id-vds-characteristics) | [Day 1 Lab](day1/README.md) |
-| Day 2 | Coming soon | | |
-| Day 3 | Coming soon | | |
-| Day 4 | Coming soon | | |
-| Day 5 | Coming soon | | |
+This repository documents a five-day SPICE workshop on the SkyWater SKY130 process. It starts with the physics of a single NMOS and builds up to the robustness of a complete CMOS inverter. Every day has two parts:
+
+- **Theory** in this README, written in plain language with analogies, equations and the course slides.
+- **Lab** in the day's own folder, with the netlists, commands, simulation plots and an analysis of the results.
+
+## Contents
+
+| Day | Topic | Key question | Theory | Lab |
+|---|---|---|---|---|
+| **Day 1** | NMOS theory and Id–Vds characteristics | How much current flows in an NMOS, and why? | [Theory](#day-1-nmos-theory-and-id-vds-characteristics) | [Day 1 Lab](day1/README.md) |
+| **Day 2** | Short-channel effects and velocity saturation | What changes when the channel is short? | [Theory](#day-2-short-channel-effects-and-velocity-saturation) | [Day 2 Lab](day2/README.md) |
+| **Day 3** | CMOS inverter: switching threshold and delay | When does the inverter flip, and how fast? | [Theory](#day-3-cmos-inverter-switching-threshold-and-delay) | [Day 3 Lab](DAY3/README.md) |
+| **Day 4** | Noise margin of the CMOS inverter | How much noise can it tolerate? | [Theory](#day-4-noise-margin-of-the-cmos-inverter) | [Day 4 Lab](day4/README.md) |
+| **Day 5** | Supply scaling and device variation | What if the supply or the silicon is not ideal? | [Theory](#day-5-supply-scaling-and-device-variation) | [Day 5 Lab](day_5/README.md) |
+
+## Key Results at a Glance
+
+| Day | Main result from the lab |
+|---|---|
+| **Day 1** | Long-channel NMOS (W/L = 2.5): about **380 µA** at Vgs = Vds = 1.8 V, with classic linear and saturation regions |
+| **Day 2** | Short-channel NMOS (W/L = 2.6): about **197 µA** at the same bias, roughly half, with evenly spaced curves (velocity saturation) |
+| **Day 3** | Inverter with Wp/Wn = 2.33 and a 50 fF load: **Vm ≈ 0.88 V**, rise delay **≈ 333 ps**, fall delay **≈ 284 ps** |
+| **Day 4** | Inverter with Wp/Wn = 2.78: **NMH ≈ 0.76 V**, **NML ≈ 0.60 V**, undefined region about 0.19 V |
+| **Day 5** | Supply 1.8 V down to 0.8 V: **Vm tracks Vdd/2** and switching energy falls to about **20%**. A mismatched PMOS/NMOS pair moved Vm to about **0.99 V** |
+
+> **Note:** Values are read from the plots and cursor readouts of each lab, so treat them as approximate. See each lab README for how every number was obtained.
+
+## Repository Structure
+
+```text
+.
+├── README.md                          ← this file (theory for Days 1 to 5)
+├── day1/
+│   ├── README.md                      ← Day 1 lab
+│   ├── labday1/                       ← lab screenshots
+│   └── theoryday1_drain_voltage/      ← theory slides
+├── day2/
+│   ├── README.md
+│   ├── labday2/
+│   └── theoryday2_graph/
+├── DAY3/
+│   ├── README.md
+│   ├── lab3/
+│   └── theory_evaluting_cmos_roubustness3/
+├── day4/
+│   ├── README.md
+│   ├── lab4/
+│   └── theory_Noise_margin/
+└── day_5/
+    ├── README.md
+    ├── lab5/
+    ├── theoryday5power_scalling/
+    ├── theoryday5_itching_variation/
+    └── theoryday5_device variation/
+```
+
+## How to Reproduce
+
+```bash
+git clone https://github.com/kunalg123/sky130CircuitDesignWorkshop.git
+cd sky130CircuitDesignWorkshop/design
+ngspice <netlist>.spice
+```
+
+Run ngspice from the `design` folder, because the `.lib` path inside each netlist is relative. At the ngspice prompt, plot the result with the command given in each lab (for example `plot -vdd#branch` or `plot out vs in`).
+
+| Day | Netlists in the `design` folder |
+|---|---|
+| Day 1 | `day1_nfet_idvds_L2_W5.spice` |
+| Day 2 | `day2_nfet_idvds_L015_W039.spice`, `day2_nfet_idvgs_L015_W039.spice` |
+| Day 3 | `day3_inv_vtc_Wp084_Wn036.spice`, `day3_inv_tran_Wp084_Wn036.spice` |
+| Day 4 | `day4_inv_noisemargin_wp1_wn036.spice` |
+| Day 5 | `day5_inv_supplyvariation_Wp1_Wn036.spice`, `day5_inv_devicevariation_wp7_wn042.spice` |
 
 ---
 
 # Day 1 NMOS Theory and Id-Vds Characteristics
+
+**Lab:** [Day 1 Lab](day1/README.md) · [↑ Back to contents](#contents)
 
 ## 1.1 The Big Picture
 
@@ -302,6 +371,8 @@ Other concepts you meet in the lab files:
 
 # Day 2 Short-Channel Effects and Velocity Saturation
 
+**Lab:** [Day 2 Lab](day2/README.md) · [↑ Back to contents](#contents)
+
 ## 2.1 The Big Picture
 
 On Day 1 we simulated a **long** transistor (L = 2 µm) and it followed the textbook square law, with nice flat curves. On Day 2 we shrink it to **L = 0.15 µm (150 nm)**, the smallest length in the model bins we saw on Day 1. Three questions drive this day:
@@ -488,9 +559,9 @@ The slope of the Id–Vgs curve is the **transconductance**, `gm = ΔId / ΔVgs`
 
 ---
 
----
-
 # Day 3 CMOS Inverter Switching Threshold and Delay
+
+**Lab:** [Day 3 Lab](DAY3/README.md) · [↑ Back to contents](#contents)
 
 ## 3.1 The Big Picture
 
@@ -695,9 +766,9 @@ The slide uses T = 1 ns (1 GHz), and the yellow buffers in the capture clock pat
 
 ---
 
----
-
 # Day 4 Noise Margin of the CMOS Inverter
+
+**Lab:** [Day 4 Lab](day4/README.md) · [↑ Back to contents](#contents)
 
 ## 4.1 The Big Picture
 
@@ -856,9 +927,9 @@ So a signal is a safe 0 or 1 only if it stays inside the **NML** or **NMH** rang
 
 ---
 
----
-
 # Day 5 Supply Scaling and Device Variation
+
+**Lab:** [Day 5 Lab](day_5/README.md) · [↑ Back to contents](#contents)
 
 ## 5.1 The Big Picture
 
@@ -1043,5 +1114,90 @@ The five curves dc1 to dc5 step between these extremes (dc1 = strong PMOS, dc5 =
 
 <table align="center">
   <tr>
-    <td
-*Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning. SKY130 PDK © The SkyWater PDK Authors, Apache 2.0.*
+    <td align="center"><img src="day_5/theoryday5_itching_variation/ecthingvarition2.png" width="440" alt="Single inverter layout"><br><sub>(a) Single inverter: symbol, schematic, layout</sub></td>
+    <td align="center"><img src="day_5/theoryday5_itching_variation/ecthingvarition3.png" width="440" alt="Inverter chain layout"><br><sub>(b) Inverter chain</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 23: (a) one inverter drawn as symbol, schematic and layout, (b) a chain of inverters between two flip-flops</em></p>
+
+In the layout of Figure 23a:
+
+| Layer | Colour | Role |
+|---|---|---|
+| **Poly** | red | The gate, shared by the PMOS and the NMOS. Its width is **L** |
+| **P Diff** | green | The PMOS channel region |
+| **N Diff** | light green | The NMOS channel region |
+| Metal | blue | Vdd and Vss rails, `In` and `Out` wires |
+| **W** | | The diffusion width where the poly crosses it |
+
+In the chain (Figure 23b) the gates in the middle have the **same structure on either side**, so they print alike. The gates at the two ends see a different neighbourhood and can print slightly differently.
+
+### Ideal mask vs actual mask
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="day_5/theoryday5_itching_variation/ecthingvarition4.png" width="440" alt="Ideal mask versus actual mask"><br><sub>(a) Ideal mask vs actual mask</sub></td>
+    <td align="center"><img src="day_5/theoryday5_itching_variation/ecthingvarition6.png" width="440" alt="Drain current with W over L circled"><br><sub>(b) The W/L term in the drain current</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 24: (a) perfect rectangles become rough, wobbly shapes after etching, (b) that changes W/L and so the current</em></p>
+
+Figure 24a shows the ideal rectangles turning into shapes with **rough, uneven edges**, so the real **L** and **W** differ from the drawn ones. Figure 24b links this to the current equation, with **W/L** circled:
+
+```text
+Id = µ · Cox · (W/L) · [ (Vgs − Vt) · Vds − Vds²/2 ]
+```
+
+| What varies | Effect on the current | Effect on the circuit |
+|---|---|---|
+| **L** larger than drawn | Less current | Slower (longer delay) |
+| **L** smaller than drawn | More current | Faster, but leakier |
+| **W** larger than drawn | More current | Faster |
+| **W** smaller than drawn | Less current | Slower |
+
+> **Illustration (not from the slides):** For a 150 nm gate, a 5 nm edge wobble is 3.3% of L. On a 360 nm wide device, the same wobble is 1.4% of W. Devices are so small that a few nanometres of roughness is a noticeable fraction.
+
+> **Link to Day 2:** In a velocity-saturated short device the current depends less on L, but it still depends directly on W.
+
+> **Analogy:** Cutting a shape out of paper with rough scissors. The drawing is perfect, but the cut edges wobble, so every cut-out ends up slightly different.
+
+**Chain effect:** every inverter in a chain has its own small W/L error, so every stage has a slightly different delay. The chain delay is the sum of all these small differences. This is why the clock-tree timing check from Day 3 keeps an **uncertainty** margin.
+
+---
+
+## 5.9 Why This Matters (Design Impact)
+
+| Behaviour | Impact |
+|---|---|
+| Energy ∝ V² | Lowering the supply is the strongest tool for saving power |
+| Higher gain at low Vdd | Sharper switching edge |
+| Delay grows quickly at low Vdd | Speed is the price of low power, so the supply must be chosen for the speed target |
+| Rise and fall balance shifts with Vdd | Wp/Wn is tuned for one supply and should be rechecked when it changes |
+| PMOS/NMOS strength mismatch | Vm shifts and NMH and NML become unequal |
+| Etching roughness changes W and L | Identical inverters get different current and delay |
+| Variation accumulates along a chain | Timing needs margin (uncertainty) |
+
+---
+
+## 5.10 Day 5 Theory Summary
+
+1. **Energy** follows `½·C·V²`, so going from 2.5 V to 0.5 V saves about **96%**.
+2. The VTC gain rises from **7.38 to 11.53** (about 56%) at 0.5 V.
+3. **Delay** grows quickly as Vdd falls. With fixed sizes, the rise and fall delays were 66 ps and 78 ps at 2.5 V, and 220 ps and 165 ps at 1.0 V. At 0.5 V the output cannot finish its swing in 1 ns.
+4. **Device variation:** a stronger PMOS or NMOS shifts **Vm** (about 0.75 V to 1.37 V on the slide) and changes NMH and NML.
+5. **Etching** turns perfect rectangles into rough shapes, so W, L and **W/L** vary, and the variation adds up along an inverter chain.
+
+### 👉 Now see it in action
+
+**[Day 5 Lab: supply variation and device variation in SPICE](day_5/README.md)**
+
+---
+
+## References and Credits
+
+- Workshop repository by Kunal Ghosh (VSD): [kunalg123/sky130CircuitDesignWorkshop](https://github.com/kunalg123/sky130CircuitDesignWorkshop)
+- Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning.
+- SkyWater SKY130 PDK models, © The SkyWater PDK Authors, licensed under Apache License 2.0.
+- ngspice: <https://ngspice.sourceforge.io/>
+
+> The SKY130 model files and course slides are third-party material. This repository contains only my own screenshots, simulations, notes and analysis.

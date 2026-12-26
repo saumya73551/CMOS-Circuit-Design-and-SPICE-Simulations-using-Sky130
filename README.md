@@ -856,6 +856,192 @@ So a signal is a safe 0 or 1 only if it stays inside the **NML** or **NMH** rang
 
 ---
 
-*Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning. SKY130 PDK © The SkyWater PDK Authors, Apache 2.0.*
+---
 
+# Day 5 Supply Scaling and Device Variation
+
+## 5.1 The Big Picture
+
+Days 3 and 4 tested the inverter at one supply voltage, built from perfect, matched transistors. Day 5 stress-tests it against three things no real chip can avoid:
+
+1. **Supply scaling:** what happens to energy, gain and speed if Vdd is lowered?
+2. **Device variation:** the PMOS and NMOS do not always come out equally strong. What happens to the switching point and noise margins?
+3. **Etching variation:** one physical cause of that variation. The etching step never carves perfect shapes, so W and L wobble.
+
+All three are robustness questions: does the inverter still behave when conditions, or the silicon itself, are not ideal?
+
+---
+
+## 5.2 The Power Supply Scaling Experiment
+
+<p align="center">
+  <img src="day_5/theoryday5power_scalling/powerscaling.png" width="600" alt="Figure 18: the same inverter at Vdd = 2.5 V and Vdd = 1 V">
+  <br><em>Figure 18: the same inverter (Wp = 0.9375 µ, Wn = 0.375 µ) simulated at Vdd = 2.5 V and Vdd = 1 V</em>
+</p>
+
+The transistor sizes stay **fixed** (Wp/Wn = 2.5) while only the supply changes. The slides plot five VTC curves, one per supply:
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="day_5/theoryday5power_scalling/energy1.png" width="440" alt="VTC family with the 2.5 V energy formula"><br><sub>(a) Energy at 2.5 V</sub></td>
+    <td align="center"><img src="day_5/theoryday5power_scalling/energy2.png" width="440" alt="VTC family with the 0.5 V energy formula"><br><sub>(b) Energy at 0.5 V</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 19: VTC family for five supplies, with the energy formula at 2.5 V and at 0.5 V</em></p>
+
+| Curve | Supply | Switching point Vm (read by eye) |
+|---|---|---|
+| dc1 (green) | 2.5 V | about 1.2 V |
+| dc2 (red) | 2.0 V | about 0.97 V |
+| dc3 (blue) | 1.5 V | about 0.7 V |
+| dc4 (yellow) | 1.0 V | about 0.47 V |
+| dc5 (purple) | 0.5 V | about 0.22 V |
+
+Each lower supply squeezes the VTC into a smaller box, and Vm moves left roughly **in proportion to Vdd** (it stays near 45% to 48% of Vdd).
+
+---
+
+## 5.3 Advantage 1: Energy
+
+Charging the load capacitance costs energy that grows with the **square** of the supply:
+
+```text
+Energy = ½ · C · V²          (the slide's formula)
+```
+
+| Vdd | Energy relative to 2.5 V | Saving |
+|---|---|---|
+| 2.5 V | 100% | |
+| 2.0 V | 64% | 36% |
+| 1.5 V | 36% | 64% |
+| 1.0 V | 16% | 84% |
+| **0.5 V** | **4%** | **96%** |
+
+The slide says "close to 90% improvement" for 0.5 V. The formula itself gives `1 − (0.5/2.5)² = 96%`.
+
+> **Analogy:** Filling a bucket from a height. With a lower supply you store **less water** (Q = C·V) **and** lift it through a **smaller height** (V). Both factors shrink, so the cost falls as V².
+
+> **Note:** Per switching event the supply delivers `C·V²`, and half of it is stored on the load as `½·C·V²`. Either way the energy scales as V².
+
+---
+
+## 5.4 Advantage 2: Gain
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="day_5/theoryday5power_scalling/gain_1.png" width="440" alt="Gain at 2.5 V"><br><sub>(a) |gain| at 2.5 V</sub></td>
+    <td align="center"><img src="day_5/theoryday5power_scalling/gain2.png" width="440" alt="Gain at 0.5 V"><br><sub>(b) |gain| at 0.5 V</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 20: the steepest slope of the VTC at 2.5 V and at 0.5 V</em></p>
+
+| Supply | Maximum \|gain\| (steepest point of the VTC) |
+|---|---|
+| 2.5 V | **7.38** |
+| 0.5 V | **11.53** |
+
+That is a **56% improvement** (11.53 / 7.38 = 1.56), which the first slide rounds to "close to 50%".
+
+A steeper VTC means a sharper switching edge. The slide does not explain why the gain rises. A likely reason is that at 0.5 V the supply is close to the transistor threshold voltages, so the devices work near weak inversion where the current changes very quickly with the gate voltage.
+
+---
+
+## 5.5 The Disadvantage: Speed
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="day_5/theoryday5power_scalling/risefalldelay2.5.png" width="290" alt="Delays at 2.5 V"><br><sub>2.5 V: delays</sub></td>
+    <td align="center"><img src="day_5/theoryday5power_scalling/risefalldelay1.png" width="290" alt="Delays at 1 V"><br><sub>1.0 V: delays</sub></td>
+    <td align="center"><img src="day_5/theoryday5power_scalling/risefalldelay0.5.png" width="290" alt="Delays at 0.5 V"><br><sub>0.5 V: delays</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="day_5/theoryday5power_scalling/risefalldelay2.5graph.png" width="290" alt="Transient at 2.5 V"><br><sub>2.5 V: waveform</sub></td>
+    <td align="center"><img src="day_5/theoryday5power_scalling/risefalldelay1graph.png" width="290" alt="Transient at 1 V"><br><sub>1.0 V: waveform</sub></td>
+    <td align="center"><img src="day_5/theoryday5power_scalling/risefalldelay0.5graph.png" width="290" alt="Transient at 0.5 V"><br><sub>0.5 V: waveform</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 21: rise and fall delay (top) and the matching transient waveforms (bottom) at three supplies</em></p>
+
+| Supply | Rise delay | Fall delay |
+|---|---|---|
+| 2.5 V | **66 ps** | **78 ps** |
+| 1.0 V | **220 ps** | **165 ps** |
+| 0.5 V | no value on the slide | the output cannot finish its swing in the 1 ns half period (Figure 21, bottom right) |
+
+- From 2.5 V to 1.0 V the rise delay grows **about 3.3 times** (220 / 66) and the fall delay **about 2.1 times** (165 / 78).
+- **Why:** the delay is roughly `C · V / I`. Lowering Vdd shrinks the voltage swing only linearly, but it shrinks the drive current much faster, because `Vgs − Vt` falls. So the delay grows.
+- **Balance shifts:** at 2.5 V the rise (66 ps) is a little faster than the fall (78 ps). At 1.0 V the order flips (220 ps vs 165 ps). A Wp/Wn that was balanced at one supply is no longer balanced at another.
+- At **0.5 V** the output only moves between about 210 mV and 520 mV in the 4 ns simulation. The circuit is far too slow for this input.
+- The small spikes above Vdd and below 0 V at each input edge are typically caused by the input edge coupling to the output through the gate-drain capacitance.
+
+---
+
+## 5.6 The Supply Scaling Trade-Off
+
+| | At a 0.5 V supply |
+|---|---|
+| **Advantage 1** | Gain up by about 50% (56% measured) |
+| **Advantage 2** | Energy down by about 90% (96% by the formula) |
+| **Disadvantage** | Performance (speed) impact. The slide calls it the prime topic of the next course, "Circuit design and SPICE simulation - Dynamic" |
+| From Day 4 | Absolute noise margins shrink too, because the whole voltage range gets smaller |
+
+> **Analogy:** Walking instead of driving. You burn far less fuel (energy) and see the road more precisely (gain), but you arrive later (delay).
+
+---
+
+## 5.7 Device Variation: When PMOS and NMOS Are Not Matched
+
+On a real chip the PMOS and NMOS do not vary together. One can come out **stronger** than the other, which is the same idea as the mixed corners (`sf`, `fs`) from Day 1. The course imitates this by changing the widths:
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="day_5/theoryday5_device%20variation/Screenshot%202026-12-22%20181803.png" width="440" alt="Strong PMOS weak NMOS to weak PMOS strong NMOS"><br><sub>(a) The two extremes</sub></td>
+    <td align="center"><img src="day_5/theoryday5_device%20variation/Screenshot%202026-12-22%20181636.png" width="440" alt="VTC family with shift in Vm and variation in NMH and NML"><br><sub>(b) The resulting VTC family</sub></td>
+  </tr>
+</table>
+<p align="center"><em>Figure 22: (a) strong PMOS / weak NMOS to weak PMOS / strong NMOS, (b) the five VTC curves in between (Vdd = 2.5 V)</em></p>
+
+| | Strong PMOS, weak NMOS | Weak PMOS, strong NMOS |
+|---|---|---|
+| Wp | 1.875 µ | 0.375 µ |
+| Wn | 0.375 µ | 1.875 µ |
+| **Wp / Wn** | **5** | **0.2** |
+
+The five curves dc1 to dc5 step between these extremes (dc1 = strong PMOS, dc5 = strong NMOS).
+
+**What the slide shows (Figure 22b, read by eye):**
+
+| Curve | Vm |
+|---|---|
+| dc1 (green, strong PMOS) | about 1.37 V |
+| dc2 (red) | about 1.16 V |
+| dc3 (blue, balanced) | about 1.0 V |
+| dc4 (yellow) | about 0.88 V |
+| dc5 (purple, strong NMOS) | about 0.75 V |
+
+- **Shift in Vm:** Vm moves by about **0.6 V**, roughly a quarter of the 2.5 V supply.
+- **Variation in NMH:** the upper pair of dashed lines (about 2.13 V and 2.37 V) shows how much the output level at the edge of the transition moves, so NMH changes from curve to curve.
+- **Variation in NML:** the lower pair (about 0.14 V and 0.27 V) does the same for NML.
+
+**Why it happens:** from Day 3, `Vm = R·Vdd/(1+R)` and R grows with Wp/Wn. A stronger PMOS raises R, so Vm moves up. A stronger NMOS lowers R, so Vm moves down.
+
+| Situation | Vm | Switching speed (from Day 3) |
+|---|---|---|
+| Strong PMOS, weak NMOS | Higher | Faster rise, slower fall |
+| Balanced | Near the middle | Rise and fall similar |
+| Weak PMOS, strong NMOS | Lower | Slower rise, faster fall |
+
+> **Analogy:** The tug-of-war from Day 3, except the strength of each team changes from day to day. The knot (Vm) slides toward the stronger team, and the safe zone on either side of it shrinks or grows.
+
+---
+
+## 5.8 Sources of Variation: Etching Process Variation
+
+**What is etching?** After the layout is printed onto the wafer, chemicals or plasma **etch away** the unwanted material, leaving the shapes of the gate (poly) and diffusion. On paper those shapes have perfect straight edges.
+
+### Anatomy of a single inverter
+
+<table align="center">
+  <tr>
+    <td
 *Theory slides: VLSI System Design course material (vlsisystemdesign.com), used for learning. SKY130 PDK © The SkyWater PDK Authors, Apache 2.0.*
